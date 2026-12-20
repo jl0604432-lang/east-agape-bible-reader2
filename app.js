@@ -1,115 +1,413 @@
-const BOOKS = [{"id": "Gen", "name": "التكوين", "chapters": 50, "testament": "العهد القديم"}, {"id": "Exod", "name": "الخروج", "chapters": 40, "testament": "العهد القديم"}, {"id": "Lev", "name": "اللاويين", "chapters": 27, "testament": "العهد القديم"}, {"id": "Num", "name": "العدد", "chapters": 36, "testament": "العهد القديم"}, {"id": "Deut", "name": "التثنية", "chapters": 34, "testament": "العهد القديم"}, {"id": "Josh", "name": "يشوع", "chapters": 24, "testament": "العهد القديم"}, {"id": "Judg", "name": "القضاة", "chapters": 21, "testament": "العهد القديم"}, {"id": "Ruth", "name": "راعوث", "chapters": 4, "testament": "العهد القديم"}, {"id": "1Sam", "name": "صموئيل الأول", "chapters": 31, "testament": "العهد القديم"}, {"id": "2Sam", "name": "صموئيل الثاني", "chapters": 24, "testament": "العهد القديم"}, {"id": "1Kgs", "name": "الملوك الأول", "chapters": 22, "testament": "العهد القديم"}, {"id": "2Kgs", "name": "الملوك الثاني", "chapters": 25, "testament": "العهد القديم"}, {"id": "1Chr", "name": "أخبار الأيام الأول", "chapters": 29, "testament": "العهد القديم"}, {"id": "2Chr", "name": "أخبار الأيام الثاني", "chapters": 36, "testament": "العهد القديم"}, {"id": "Ezra", "name": "عزرا", "chapters": 10, "testament": "العهد القديم"}, {"id": "Neh", "name": "نحميا", "chapters": 13, "testament": "العهد القديم"}, {"id": "Esth", "name": "أستير", "chapters": 10, "testament": "العهد القديم"}, {"id": "Job", "name": "أيوب", "chapters": 42, "testament": "العهد القديم"}, {"id": "Ps", "name": "المزامير", "chapters": 150, "testament": "العهد القديم"}, {"id": "Prov", "name": "الأمثال", "chapters": 31, "testament": "العهد القديم"}, {"id": "Eccl", "name": "الجامعة", "chapters": 12, "testament": "العهد القديم"}, {"id": "Song", "name": "نشيد الأنشاد", "chapters": 8, "testament": "العهد القديم"}, {"id": "Isa", "name": "إشعياء", "chapters": 66, "testament": "العهد القديم"}, {"id": "Jer", "name": "إرميا", "chapters": 52, "testament": "العهد القديم"}, {"id": "Lam", "name": "مراثي إرميا", "chapters": 5, "testament": "العهد القديم"}, {"id": "Ezek", "name": "حزقيال", "chapters": 48, "testament": "العهد القديم"}, {"id": "Dan", "name": "دانيال", "chapters": 12, "testament": "العهد القديم"}, {"id": "Hos", "name": "هوشع", "chapters": 14, "testament": "العهد القديم"}, {"id": "Joel", "name": "يوئيل", "chapters": 3, "testament": "العهد القديم"}, {"id": "Amos", "name": "عاموس", "chapters": 9, "testament": "العهد القديم"}, {"id": "Obad", "name": "عوبديا", "chapters": 1, "testament": "العهد القديم"}, {"id": "Jonah", "name": "يونان", "chapters": 4, "testament": "العهد القديم"}, {"id": "Mic", "name": "ميخا", "chapters": 7, "testament": "العهد القديم"}, {"id": "Nah", "name": "ناحوم", "chapters": 3, "testament": "العهد القديم"}, {"id": "Hab", "name": "حبقوق", "chapters": 3, "testament": "العهد القديم"}, {"id": "Zeph", "name": "صفنيا", "chapters": 3, "testament": "العهد القديم"}, {"id": "Hag", "name": "حجي", "chapters": 2, "testament": "العهد القديم"}, {"id": "Zech", "name": "زكريا", "chapters": 14, "testament": "العهد القديم"}, {"id": "Mal", "name": "ملاخي", "chapters": 4, "testament": "العهد القديم"}, {"id": "Matt", "name": "متى", "chapters": 28, "testament": "العهد الجديد"}, {"id": "Mark", "name": "مرقس", "chapters": 16, "testament": "العهد الجديد"}, {"id": "Luke", "name": "لوقا", "chapters": 24, "testament": "العهد الجديد"}, {"id": "John", "name": "يوحنا", "chapters": 21, "testament": "العهد الجديد"}, {"id": "Acts", "name": "أعمال الرسل", "chapters": 28, "testament": "العهد الجديد"}, {"id": "Rom", "name": "رومية", "chapters": 16, "testament": "العهد الجديد"}, {"id": "1Cor", "name": "كورنثوس الأولى", "chapters": 16, "testament": "العهد الجديد"}, {"id": "2Cor", "name": "كورنثوس الثانية", "chapters": 13, "testament": "العهد الجديد"}, {"id": "Gal", "name": "غلاطية", "chapters": 6, "testament": "العهد الجديد"}, {"id": "Eph", "name": "أفسس", "chapters": 6, "testament": "العهد الجديد"}, {"id": "Phil", "name": "فيلبي", "chapters": 4, "testament": "العهد الجديد"}, {"id": "Col", "name": "كولوسي", "chapters": 4, "testament": "العهد الجديد"}, {"id": "1Thess", "name": "تسالونيكي الأولى", "chapters": 5, "testament": "العهد الجديد"}, {"id": "2Thess", "name": "تسالونيكي الثانية", "chapters": 3, "testament": "العهد الجديد"}, {"id": "1Tim", "name": "تيموثاوس الأولى", "chapters": 6, "testament": "العهد الجديد"}, {"id": "2Tim", "name": "تيموثاوس الثانية", "chapters": 4, "testament": "العهد الجديد"}, {"id": "Titus", "name": "تيطس", "chapters": 3, "testament": "العهد الجديد"}, {"id": "Phlm", "name": "فليمون", "chapters": 1, "testament": "العهد الجديد"}, {"id": "Heb", "name": "العبرانيين", "chapters": 13, "testament": "العهد الجديد"}, {"id": "Jas", "name": "يعقوب", "chapters": 5, "testament": "العهد الجديد"}, {"id": "1Pet", "name": "بطرس الأولى", "chapters": 5, "testament": "العهد الجديد"}, {"id": "2Pet", "name": "بطرس الثانية", "chapters": 3, "testament": "العهد الجديد"}, {"id": "1John", "name": "يوحنا الأولى", "chapters": 5, "testament": "العهد الجديد"}, {"id": "2John", "name": "يوحنا الثانية", "chapters": 1, "testament": "العهد الجديد"}, {"id": "3John", "name": "يوحنا الثالثة", "chapters": 1, "testament": "العهد الجديد"}, {"id": "Jude", "name": "يهوذا", "chapters": 1, "testament": "العهد الجديد"}, {"id": "Rev", "name": "الرؤيا", "chapters": 22, "testament": "العهد الجديد"}];
-const DATA_ROOT = "https://raw.githubusercontent.com/midvash/bible-data/main/versions/ar/svd/books/";
-const $ = id => document.getElementById(id);
-let currentBook=null,currentChapter=1,currentData=null,fontSize=23,searchMode=false;
-const cache=new Map();
-const savedKey="eastAgapeBibleSavedV1";
-const saved=()=>{try{return JSON.parse(localStorage.getItem(savedKey)||"[]")}catch{return []}};
-function status(s){$("status").textContent=s}
-function init(){
-  const sel=$("bookSelect");
-  for(const testament of ["العهد القديم","العهد الجديد"]){
-    const group=document.createElement("optgroup");group.label=testament;
-    BOOKS.filter(b=>b.testament===testament).forEach(b=>{const o=document.createElement("option");o.value=b.id;o.textContent=b.name;group.append(o)});
-    sel.append(group);
-  }
-  sel.addEventListener("change",()=>loadBook(sel.value,1));
-  $("chapterSelect").addEventListener("change",()=>loadChapter(Number($("chapterSelect").value)));
-  $("prevBtn").onclick=()=>goChapter(-1);$("nextBtn").onclick=()=>goChapter(1);
-  $("fontDown").onclick=()=>setFont(-1);$("fontUp").onclick=()=>setFont(1);
-  $("searchBtn").onclick=search;$("searchInput").addEventListener("keydown",e=>{if(e.key==="Enter")search()});
-  $("savedToggle").onclick=showSaved;
-  loadBook("Gen",1);
+const bibleDatabase = {
+    SVD: {
+        label: "فان دايك (SVD)",
+        books: [
+            {
+                id: "gen", name: "سفر التكوين", testament: "العهد القديم",
+                chapters: {
+                    1: [
+                        "فِي الْبَدْءِ خَلَقَ اللهُ السَّمَاوَاتِ وَالأَرْضَ.",
+                        "وَكَانَتِ الأَرْضُ خَرِبَةً وَخَالِيَةً، وَعَلَى وَجْهِ الْغَمْرِ ظُلْمَةٌ، وَرُوحُ اللهِ يَرِفُّ عَلَى وَجْهِ الْمِيَاهِ.",
+                        "وَقَالَ اللهُ: «لِيَكُنْ نُورٌ»، فَكَانَ نُورٌ.",
+                        "وَرَأَى اللهُ النُّورَ أَنَّهُ حَسَنٌ. وَفَصَلَ اللهُ بَيْنَ النُّورِ وَالظُّلْمَةِ.",
+                        "وَدَعَا اللهُ النُّورَ نَهَارًا، وَالظُّلْمَةُ دَعَاهَا لَيْلاً. وَكَانَ مَسَاءٌ وَكَانَ صَبَاحٌ يَوْمًا وَاحِدًا."
+                    ]
+                }
+            },
+            {
+                id: "jhn", name: "إنجيل يوحنا", testament: "العهد الجديد",
+                chapters: {
+                    1: [
+                        "فِي الْبَدْءِ كَانَ الْكَلِمَةُ، وَالْكَلِمَةُ كَانَ عِنْدَ اللهِ، وَكَانَ الْكَلِمَةُ اللهَ.",
+                        "هذَا كَانَ فِي الْبَدْءِ عِنْدَ اللهِ.",
+                        "كُلُّ شَيْءٍ بِهِ كَانَ، وَبِغَيْرِهِ لَمْ يَكُنْ شَيْءٌ مِمَّا كَانَ.",
+                        "فِيهِ كَانَتِ الْحَيَاةُ، وَالْحَيَاةُ كَانَتْ نُورَ النَّاسِ،",
+                        "وَالنُّورُ يُضِيءُ فِي الظُّلْمَةِ، وَالظُّلْمَةُ لَمْ تُدْرِكْهُ."
+                    ]
+                }
+            }
+        ]
+    },
+    NAV: {
+        label: "كتاب الحياة (NAV)",
+        books: [
+            {
+                id: "gen", name: "سفر التكوين", testament: "العهد القديم",
+                chapters: {
+                    1: [
+                        "فِي الْبَدْءِ خَلَقَ اللهُ السَّمَاوَاتِ وَالأَرْضَ،",
+                        "وَإِذْ كَانَتِ الأَرْضُ مُشَوَّشَةً وَمُقْفِرَةً وَتَكْتَنِفُ الظُّلْمَةُ وَجْهَ الْمِيَاهِ، وَإِذْ كَانَ رُوحُ اللهِ يُرَفْرِفُ عَلَى سَطْحِ الْمِيَاهِ،",
+                        "أَمَرَ اللهُ: «لِيَكُنْ نُورٌ». فَصَارَ نُورٌ.",
+                        "وَرَأَى اللهُ النُّورَ فَاسْتَحْسَنَهُ وَفَصَلَ بَيْنَهُ وَبَيْنَ الظَّلامِ.",
+                        "وَسَمَّى اللهُ النُّورَ نَهَاراً، أَمَّا الظَّلامُ فَسَمَّاهُ لَيْلاً. وَهَكَذَا جَاءَ مَسَاءٌ أعْقَبَهُ صَبَاحٌ، فَكَانَ الْيَوْمُ الأَوَّلُ."
+                    ]
+                }
+            },
+            {
+                id: "jhn", name: "إنجيل يوحنا", testament: "العهد الجديد",
+                chapters: {
+                    1: [
+                        "فِي الْبَدْءِ كَانَ الْكَلِمَةُ، وَالْكَلِمَةُ كَانَ عِنْدَ اللهِ. وَكَانَ الْكَلِمَةُ هُوَ اللهُ.",
+                        "هُوَ نَفْسُهُ كَانَ فِي الْبَدْءِ عِنْدَ اللهِ.",
+                        "بِهِ تَكَوَّنَ كُلُّ شَيْءٍ، وَبِغَيْرِهِ لَمْ يَتَكَوَّنْ شَيْءٌ مِمَّا تَكَوَّنَ.",
+                        "فِيهِ كَانَتِ الْحَيَاةُ، وَالْحَيَاةُ كَانَتْ نُورَ النَّاسِ.",
+                        "وَالنُّورُ يُضِيءُ فِي الظَّلامِ، وَالظَّلامُ لَمْ يَقْوَ عَلَيْهِ."
+                    ]
+                }
+            }
+        ]
+    },
+    GNT: {
+        label: "الترجمة المشتركة (GNT)",
+        books: [
+            {
+                id: "gen", name: "سفر التكوين", testament: "العهد القديم",
+                chapters: {
+                    1: [
+                        "في البدء خلق الله السماوات والأرض،",
+                        "وكانت الأرض خاوية خالية وعلى وجه الغمر ظلام، وروح الله يرف على وجه المياه.",
+                        "وقال الله: «ليكن نور» فكان نور.",
+                        "ورأى الله أن النور حسن، وفصل الله بين النور والظلام.",
+                        "وسمى الله النور نهارا والظلام ليلا. وكان مساء وكان صباح: يوم أول."
+                    ]
+                }
+            },
+            {
+                id: "jhn", name: "إنجيل يوحنا", testament: "العهد الجديد",
+                chapters: {
+                    1: [
+                        "في البدء كان الكلمة، والكلمة كان لدى الله، والكلمة هو الله.",
+                        "كان في البدء لدى الله.",
+                        "به كان كل شيء، وبدونه ما كان شيء مما كان.",
+                        "فيه كانت الحياة، والحياة نور الناس.",
+                        "والنور يشرق في الظلام، والظلام لم يدركه."
+                    ]
+                }
+            }
+        ]
+    },
+    SAB: {
+        label: "العربية المبسطة (SAB)",
+        books: [
+            {
+                id: "gen", name: "سفر التكوين", testament: "العهد القديم",
+                chapters: {
+                    1: [
+                        "في البداية خلق الله السماوات والأرض.",
+                        "وكانت الأرض بلا شكل وخالية، وكان الظلام يغطي المياه العميقة، وروح الله يرفرف فوق سطح المياه.",
+                        "فقال الله: «ليكن نور». فصار نور.",
+                        "ورأى الله أن النور جيد، ففصل بين النور والظلام.",
+                        "وسمى الله النور نهارا، وسمى الظلام ليلا. وهكذا مر مساء وصباح، فكان ذلك اليوم الأول."
+                    ]
+                }
+            },
+            {
+                id: "jhn", name: "إنجيل يوحنا", testament: "العهد الجديد",
+                chapters: {
+                    1: [
+                        "في البداية كان الكلمة موجودا، وكان الكلمة مع الله، وكان الكلمة هو الله.",
+                        "كان منذ البداية مع الله.",
+                        "كل شيء خلق بواسطته، ولم يخلق أي شيء بدونه.",
+                        "فيه كانت الحياة، وهذه الحياة كانت النور للبشر.",
+                        "هذا النور يضيء في الظلام، والظلام لم يستطع أن يطفئه."
+                    ]
+                }
+            }
+        ]
+    }
+};
+
+let state = {
+    primaryTrans: 'SVD',
+    secondaryTrans: 'NAV',
+    compareMode: false,
+    currentBookIndex: 0,
+    currentChapter: 1,
+    activeVerse: null,
+    bookmarks: JSON.parse(localStorage.getItem('agape_bookmarks') || '[]'),
+    highlights: JSON.parse(localStorage.getItem('agape_highlights') || '[]')
+};
+
+function removeDiacritics(text) {
+    return text.replace(/[\u064B-\u065F\u0670]/g, "");
 }
-let bibleDataPromise = null;
 
-async function fetchBook(id) {
-  if (cache.has(id)) return cache.get(id);
+function formatText(text) {
+    const showDiacritics = document.getElementById('diacriticsToggle').checked;
+    return showDiacritics ? text : removeDiacritics(text);
+}
 
-  if (!bibleDataPromise) {
-    bibleDataPromise = fetch("./data/svd/svd.json")
-      .then(response => {
-        if (!response.ok) {
-          throw new Error("تعذر تحميل ملف الكتاب المقدس (" + response.status + ")");
+function renderChapter() {
+    const pData = bibleDatabase[state.primaryTrans];
+    const sData = bibleDatabase[state.secondaryTrans];
+    const book = pData.books[state.currentBookIndex];
+    const verses = book.chapters[state.currentChapter] || [];
+
+    document.getElementById('testamentLabel').innerText = book.testament || "الكتاب المقدس";
+    document.getElementById('bookTitle').innerText = book.name;
+    document.getElementById('chapterSubtitle').innerText = 
+        `الإصحاح ${state.currentChapter} • ${pData.label}` + 
+        (state.compareMode ? ` مقارنة مع ${sData.label}` : '');
+
+    const container = document.getElementById('versesContainer');
+    container.innerHTML = '';
+
+    if (!state.compareMode) {
+        container.className = 'verses-container single-mode';
+        verses.forEach((vText, idx) => {
+            const vNum = idx + 1;
+            const refKey = `${book.id}-${state.currentChapter}-${vNum}`;
+            const span = document.createElement('span');
+            span.className = 'verse-item';
+            if (state.bookmarks.some(b => b.key === refKey)) span.classList.add('bookmarked');
+            if (state.highlights.includes(refKey)) span.classList.add('highlighted');
+            
+            span.innerHTML = `<span class="verse-num">${vNum}</span>${formatText(vText)} `;
+            span.onclick = () => openVerseAction(book.name, book.id, state.currentChapter, vNum, vText);
+            container.appendChild(span);
+        });
+    } else {
+        container.className = 'verses-container compare-mode';
+        const sBook = sData.books[state.currentBookIndex] || sData.books[0];
+        const sVerses = (sBook && sBook.chapters[state.currentChapter]) || [];
+
+        verses.forEach((vText, idx) => {
+            const vNum = idx + 1;
+            const sText = sVerses[idx] || "— غير متوفرة في هذه الترجمة —";
+            const row = document.createElement('div');
+            row.className = 'verse-row';
+            row.innerHTML = `
+                <div>
+                    <span class="compare-col-title">${pData.label}</span>
+                    <span class="verse-num">${vNum}</span>${formatText(vText)}
+                </div>
+                <div>
+                    <span class="compare-col-title">${sData.label}</span>
+                    <span class="verse-num">${vNum}</span>${formatText(sText)}
+                </div>
+            `;
+            row.onclick = () => openVerseAction(book.name, book.id, state.currentChapter, vNum, `${vText}\n\n[${sData.label}]: ${sText}`);
+            container.appendChild(row);
+        });
+    }
+}
+
+function toggleCompareMode() {
+    state.compareMode = !state.compareMode;
+    document.getElementById('compareToggleBtn').classList.toggle('active', state.compareMode);
+    document.getElementById('secondaryTransGroup').style.display = state.compareMode ? 'flex' : 'none';
+    renderChapter();
+}
+
+function changeTranslation() {
+    state.primaryTrans = document.getElementById('primaryTransSelect').value;
+    state.secondaryTrans = document.getElementById('secondaryTransSelect').value;
+    renderChapter();
+}
+
+function navigateChapter(dir) {
+    const book = bibleDatabase[state.primaryTrans].books[state.currentBookIndex];
+    const chapters = Object.keys(book.chapters).map(Number);
+    const idx = chapters.indexOf(state.currentChapter);
+    
+    if (idx + dir >= 0 && idx + dir < chapters.length) {
+        state.currentChapter = chapters[idx + dir];
+        renderChapter();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+        showToast("لا يوجد إصحاح آخر في النسخة المحملة");
+    }
+}
+
+function populateIndex() {
+    const books = bibleDatabase[state.primaryTrans].books;
+    const booksGrid = document.getElementById('booksGrid');
+    booksGrid.innerHTML = '';
+
+    books.forEach((b, idx) => {
+        const btn = document.createElement('button');
+        btn.innerText = b.name;
+        if (idx === state.currentBookIndex) btn.classList.add('active');
+        btn.onclick = () => {
+            state.currentBookIndex = idx;
+            state.currentChapter = Number(Object.keys(b.chapters)[0]);
+            populateIndex();
+            renderChapter();
+        };
+        booksGrid.appendChild(btn);
+    });
+
+    const currentBook = books[state.currentBookIndex];
+    const chaptersGrid = document.getElementById('chaptersGrid');
+    chaptersGrid.innerHTML = '';
+    Object.keys(currentBook.chapters).forEach(ch => {
+        const btn = document.createElement('button');
+        btn.innerText = `إصحاح ${ch}`;
+        if (Number(ch) === state.currentChapter) btn.classList.add('active');
+        btn.onclick = () => {
+            state.currentChapter = Number(ch);
+            renderChapter();
+            closeModal('indexModal');
+        };
+        chaptersGrid.appendChild(btn);
+    });
+}
+
+function openVerseAction(bookName, bookId, chapter, verseNum, text) {
+    state.activeVerse = {
+        key: `${bookId}-${chapter}-${verseNum}`,
+        ref: `${bookName} ${chapter}: ${verseNum}`,
+        text: text
+    };
+    document.getElementById('verseModalRef').innerText = state.activeVerse.ref;
+    document.getElementById('verseModalText').innerText = text;
+    openModal('verseModal');
+}
+
+function copyActiveVerse() {
+    navigator.clipboard.writeText(`${state.activeVerse.text} (${state.activeVerse.ref})`);
+    showToast("تم النسخ بنجاح");
+    closeModal('verseModal');
+}
+
+function toggleBookmarkActiveVerse() {
+    const exists = state.bookmarks.findIndex(b => b.key === state.activeVerse.key);
+    if (exists > -1) {
+        state.bookmarks.splice(exists, 1);
+        showToast("تمت الإزالة من المفضلة");
+    } else {
+        state.bookmarks.push(state.activeVerse);
+        showToast("تمت الإضافة إلى المفضلة");
+    }
+    localStorage.setItem('agape_bookmarks', JSON.stringify(state.bookmarks));
+    renderChapter();
+    closeModal('verseModal');
+}
+
+function toggleHighlightActiveVerse() {
+    const idx = state.highlights.indexOf(state.activeVerse.key);
+    if (idx > -1) state.highlights.splice(idx, 1);
+    else state.highlights.push(state.activeVerse.key);
+    localStorage.setItem('agape_highlights', JSON.stringify(state.highlights));
+    renderChapter();
+    closeModal('verseModal');
+}
+
+function performSearch() {
+    const q = removeDiacritics(document.getElementById('searchInput').value.trim());
+    const resultsDiv = document.getElementById('searchResults');
+    resultsDiv.innerHTML = '';
+    if (q.length < 2) return;
+
+    const books = bibleDatabase[state.primaryTrans].books;
+    books.forEach((b, bIdx) => {
+        Object.entries(b.chapters).forEach(([ch, verses]) => {
+            verses.forEach((v, vIdx) => {
+                if (removeDiacritics(v).includes(q)) {
+                    const item = document.createElement('div');
+                    item.style.padding = '10px';
+                    item.style.borderBottom = '1px solid var(--border)';
+                    item.style.cursor = 'pointer';
+                    item.innerHTML = `<strong>${b.name} ${ch}:${vIdx + 1}</strong><br><span style="font-family: var(--font-reading)">${v}</span>`;
+                    item.onclick = () => {
+                        state.currentBookIndex = bIdx;
+                        state.currentChapter = Number(ch);
+                        renderChapter();
+                        closeModal('searchModal');
+                    };
+                    resultsDiv.appendChild(item);
+                }
+            });
+        });
+    });
+}
+
+function handleFileUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            const raw = JSON.parse(e.target.result);
+            if (Array.isArray(raw)) {
+                const formattedBooks = raw.map((b, i) => {
+                    const chaptersObj = {};
+                    b.chapters.forEach((chArr, cIdx) => {
+                        chaptersObj[cIdx + 1] = chArr;
+                    });
+                    return {
+                        id: b.abbrev || `book_${i}`,
+                        name: b.name || `سفر ${i + 1}`,
+                        testament: i < 39 ? "العهد القديم" : "العهد الجديد",
+                        chapters: chaptersObj
+                    };
+                });
+
+                const customKey = 'CUSTOM_' + Date.now();
+                const fileName = file.name.replace('.json', '');
+                bibleDatabase[customKey] = {
+                    label: `ملف مرفوع (${fileName})`,
+                    books: formattedBooks
+                };
+
+                [document.getElementById('primaryTransSelect'), document.getElementById('secondaryTransSelect')].forEach(sel => {
+                    const opt = document.createElement('option');
+                    opt.value = customKey;
+                    opt.innerText = `ملف مرفوع (${fileName})`;
+                    sel.appendChild(opt);
+                });
+
+                document.getElementById('primaryTransSelect').value = customKey;
+                state.primaryTrans = customKey;
+                state.currentBookIndex = 0;
+                state.currentChapter = 1;
+                document.getElementById('statusBanner').innerHTML = `تم تحميل الملف الكامل: <strong>${file.name}</strong> بنجاح.`;
+                renderChapter();
+                closeModal('settingsModal');
+                showToast("تم استيراد الترجمة بنجاح");
+            }
+        } catch (err) {
+            alert("صيغة ملف JSON غير مدعومة. تأكد من أن الملف مصفوفة أسفار قياسية.");
         }
-        return response.json();
-      })
-      .catch(error => {
-        bibleDataPromise = null;
-        throw error;
-      });
-  }
-
-  const bible = await bibleDataPromise;
-  const data = bible.books.find(book => book.book === id);
-
-  if (!data) {
-    throw new Error("لم يتم العثور على بيانات السفر: " + id);
-  }
-
-  cache.set(id, data);
-  return data;
-
+    };
+    reader.readAsText(file);
 }
-async function loadBook(id,chapter){
-  searchMode=false;currentBook=BOOKS.find(b=>b.id===id);if(!currentBook)return;
-  $("bookSelect").value=id;status("جارٍ تحميل سفر "+currentBook.name+"...");
-  $("reading").innerHTML='<div class="empty">جارٍ تحميل النص...</div>';
-  try{currentData=await fetchBook(id);const count=currentData.chapters.length;
-    const cs=$("chapterSelect");cs.innerHTML="";
-    for(let i=1;i<=count;i++){const o=document.createElement("option");o.value=i;o.textContent="الإصحاح "+i;cs.append(o)}
-    cs.disabled=false;await loadChapter(Math.min(chapter,count));
-  }catch(e){status("حدث خطأ أثناء تحميل النص. تحقق من اتصال الإنترنت ثم أعد المحاولة.");$("reading").innerHTML='<div class="empty">'+e.message+'</div>'}
-}
-async function loadChapter(n){
-  if(!currentData)return;searchMode=false;currentChapter=n;$("chapterSelect").value=n;
-  const ch=currentData.chapters.find(c=>c.chapter===n);if(!ch)return;
-  $("chapterLabel").textContent=currentBook.name+" "+n;
-  $("prevBtn").disabled=n<=1;$("nextBtn").disabled=n>=currentData.chapters.length;
-  const head=document.createElement("div");head.className="chapter-heading";
-  head.innerHTML='<div class="book-name">'+currentBook.name+'</div><h2>الإصحاح '+n+'</h2>';
-  const wrap=document.createElement("div");wrap.append(head);
-  const favorites=saved();
-  ch.verses.forEach(v=>{
-    const row=document.createElement("div");row.className="verse"+(favorites.some(x=>x.ref===`${currentBook.id}.${n}.${v.number}`)?" saved":"");
-    row.id="v"+v.number;
-    const num=document.createElement("span");num.className="vnum";num.textContent=v.number;
-    const txt=document.createElement("span");txt.className="verse-text";txt.textContent=v.text;
-    const tools=document.createElement("span");tools.className="verse-tools";
-    const copy=document.createElement("button");copy.title="نسخ الآية";copy.textContent="⧉";copy.onclick=()=>copyVerse(v);
-    const star=document.createElement("button");star.title="حفظ الآية";star.textContent=favorites.some(x=>x.ref===`${currentBook.id}.${n}.${v.number}`)?"★":"☆";star.onclick=()=>toggleSaved(v,star,row);
-    const share=document.createElement("button");share.title="مشاركة";share.textContent="↗";share.onclick=()=>shareVerse(v);
-    tools.append(copy,star,share);row.append(num,txt,tools);wrap.append(row);
-  });
-  $("reading").replaceChildren(wrap);$("reading").style.setProperty("--verse-size",fontSize+"px");
-  status("سفر "+currentBook.name+" · "+ch.verses.length+" آية");window.scrollTo({top:0,behavior:"smooth"});
-}
-function goChapter(delta){if(!currentData)return;let n=currentChapter+delta;if(n>=1&&n<=currentData.chapters.length)loadChapter(n);else{let idx=BOOKS.findIndex(b=>b.id===currentBook.id)+delta;if(idx>=0&&idx<BOOKS.length){let b=BOOKS[idx];loadBook(b.id,delta>0?1:b.chapters)}}}
-function setFont(d){fontSize=Math.max(17,Math.min(32,fontSize+d*2));$("reading").style.setProperty("--verse-size",fontSize+"px")}
-function ref(v){return `${currentBook.id}.${currentChapter}.${v.number}`}
-function copyVerse(v){const text=`${currentBook.name} ${currentChapter}:${v.number} — ${v.text}`;navigator.clipboard?.writeText(text).then(()=>status("تم نسخ الآية")).catch(()=>status("تعذر النسخ في هذا المتصفح"))}
-async function shareVerse(v){const text=`${currentBook.name} ${currentChapter}:${v.number} — ${v.text}`;if(navigator.share){try{await navigator.share({text})}catch{}}else copyVerse(v)}
-function toggleSaved(v,btn,row){const id=ref(v);let list=saved();const i=list.findIndex(x=>x.ref===id);if(i>=0){list.splice(i,1);btn.textContent="☆";row.classList.remove("saved");status("أزيلت الآية من المحفوظات")}else{list.push({ref:id,book:currentBook.name,chapter:currentChapter,verse:v.number,text:v.text});btn.textContent="★";row.classList.add("saved");status("تم حفظ الآية على هذا الجهاز")}localStorage.setItem(savedKey,JSON.stringify(list))}
-function showSaved(){searchMode=true;const list=saved();const wrap=document.createElement("div");const h=document.createElement("div");h.className="chapter-heading";h.innerHTML='<h2>الآيات المحفوظة</h2>';wrap.append(h);if(!list.length){const p=document.createElement("div");p.className="empty";p.textContent="لم تحفظ أي آيات بعد.";wrap.append(p)}list.forEach(x=>{const row=document.createElement("div");row.className="result";const b=document.createElement("strong");b.textContent=`${x.book} ${x.chapter}:${x.verse}`;const p=document.createElement("div");p.textContent=x.text;row.append(b,p);row.onclick=()=>{const id=x.ref.split(".");loadBook(id[0],Number(id[1])).then(()=>setTimeout(()=>$("v"+id[2])?.scrollIntoView({behavior:"smooth",block:"center"}),200))};wrap.append(row)});$("reading").replaceChildren(wrap);$("chapterLabel").textContent="المحفوظات";$("prevBtn").disabled=$("nextBtn").disabled=true;status(`لديك ${list.length} آية محفوظة على هذا الجهاز`)}
-function normalize(s){return s.replace(/[\u064B-\u065F\u0670\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").toLowerCase()}
-async function search(){
- const q=$("searchInput").value.trim();if(q.length<2){status("اكتب حرفين على الأقل للبحث.");return}
- searchMode=true;$("reading").innerHTML='<div class="empty">جارٍ البحث في الأسفار...</div>';status("يتم البحث في نص الكتاب المقدس، وقد يستغرق ذلك لحظات...");
- const needle=normalize(q),results=[];
- try{
-  for(const b of BOOKS){const data=await fetchBook(b.id);for(const ch of data.chapters)for(const v of ch.verses)if(normalize(v.text).includes(needle)){results.push({book:b,chapter:ch.chapter,verse:v.number,text:v.text});if(results.length>=150)break}if(results.length>=150)break}
-  const wrap=document.createElement("div"),head=document.createElement("div");head.className="chapter-heading";head.innerHTML='<h2>نتائج البحث</h2>';wrap.append(head);
-  if(!results.length){const p=document.createElement("div");p.className="empty";p.textContent="لم يتم العثور على نتائج لهذه العبارة.";wrap.append(p)}
-  results.forEach(x=>{const row=document.createElement("div");row.className="result";const b=document.createElement("strong");b.textContent=`${x.book.name} ${x.chapter}:${x.verse}`;const p=document.createElement("div");p.textContent=x.text;row.append(b,p);row.onclick=()=>loadBook(x.book.id,x.chapter).then(()=>setTimeout(()=>$("v"+x.verse)?.scrollIntoView({behavior:"smooth",block:"center"}),200));wrap.append(row)});
-  $("reading").replaceChildren(wrap);$("chapterLabel").textContent="نتائج البحث";$("prevBtn").disabled=$("nextBtn").disabled=true;status(`عدد النتائج المعروضة: ${results.length}${results.length===150?" (تم تحديد النتائج بـ150)":""}`);
- }catch(e){status("تعذر إكمال البحث. يرجى المحاولة لاحقاً.");$("reading").textContent=e.message}
-}
-init();
 
+function setTheme(theme) { document.documentElement.setAttribute('data-theme', theme); }
+function setFont(fontType) {
+    const stack = fontType === 'serif' 
+        ? "'Amiri', 'Traditional Arabic', 'Scheherazade New', serif" 
+        : "'Cairo', 'Segoe UI', Tahoma, sans-serif";
+    document.documentElement.style.setProperty('--font-reading', stack);
+}
+function setFontSize(val) {
+    document.documentElement.style.setProperty('--font-size', val + 'px');
+    document.getElementById('fontSizeVal').innerText = val;
+}
 
-// Read-only state exposed for the verse presentation module.
-Object.defineProperties(window, {
-  currentBook: { get: () => currentBook, configurable: true },
-  currentChapter: { get: () => currentChapter, configurable: true },
-  currentData: { get: () => currentData, configurable: true }
-});
+function openModal(id) {
+    if (id === 'indexModal') populateIndex();
+    if (id === 'bookmarksModal') {
+        const list = document.getElementById('bookmarksList');
+        list.innerHTML = state.bookmarks.length ? '' : 'لا توجد آيات محفوظة بعد.';
+        state.bookmarks.forEach(b => {
+            const div = document.createElement('div');
+            div.style.padding = '10px 0';
+            div.style.borderBottom = '1px solid var(--border)';
+            div.innerHTML = `<strong>${b.ref}</strong><p style="font-family:var(--font-reading)">${b.text}</p>`;
+            list.appendChild(div);
+        });
+    }
+    document.getElementById(id).classList.add('open');
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function closeModalOnBackdrop(e, id) { if (e.target.id === id) closeModal(id); }
+function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.innerText = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+renderChapter();
