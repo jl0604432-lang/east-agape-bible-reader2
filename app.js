@@ -775,7 +775,7 @@ function highlightMatchesHtml(plainText, rawQuery) {
     const cleanQuery = removeDiacritics(rawQuery).trim();
     if (!cleanQuery) return escapeHtml(formatted);
 
-    const escapedQuery = cleanQuery.replace(/[.*+?^${}()|[\]\]/g, "\$&");
+    const escapedQuery = cleanQuery.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const regex = new RegExp(`(${escapedQuery})`, "gi");
     return escapeHtml(formatted).replace(regex, `<span class="search-match">$1</span>`);
 }
