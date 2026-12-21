@@ -143,10 +143,13 @@ let state = {
     compareMode: false,
     currentBookIndex: 0,
     currentChapter: 1,
+    activeVerseIndex: 0,
     activeVerse: null,
+    indexFilter: "all",
     theme: prefs.theme || "light",
     font: prefs.font || "serif",
     fontSize: prefs.fontSize || 23,
+    stageFontSize: prefs.stageFontSize || 30,
     diacritics: prefs.diacritics !== undefined ? prefs.diacritics : true,
     bookmarks: JSON.parse(localStorage.getItem("agape_bookmarks") || "[]"),
     highlights: JSON.parse(localStorage.getItem("agape_highlights") || "[]")
@@ -157,8 +160,17 @@ function savePrefs() {
         theme: state.theme,
         font: state.font,
         fontSize: state.fontSize,
+        stageFontSize: state.stageFontSize,
         diacritics: state.diacritics
     }));
+}
+
+function escapeHtml(str) {
+    return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
 }
 
 function removeDiacritics(text) {
@@ -176,19 +188,26 @@ function getChapterList(book) {
 
 function extractVerseText(verseItem) {
     if (typeof verseItem === "string") return verseItem;
+    if (Array.isArray(verseItem)) return verseItem.map(extractVerseText).join(" ");
     if (verseItem && typeof verseItem === "object") {
-        return verseItem.text ?? verseItem.verse_text ?? verseItem.content ?? "";
+        return String(
+            verseItem.text ??
+            verseItem.verse_text ??
+            verseItem.content ??
+            verseItem.verse ??
+            verseItem.body ??
+            ""
+        );
     }
     return "";
 }
 
-function normalizeBook(book, index) {
+function normalizeChaptersMap(rawChapters) {
     const chaptersObj = {};
-    const rawChapters = book.chapters;
 
     if (Array.isArray(rawChapters)) {
         rawChapters.forEach((chItem, cIdx) => {
-            const chNum = (chItem && typeof chItem === "object" && !Array.isArray(chItem) && chItem.chapter)
+            const chNum = (chItem && typeof chItem === "object" && !Array.isArray(chItem) && chItem.chapter !== undefined)
                 ? Number(chItem.chapter)
                 : (cIdx + 1);
 
@@ -196,27 +215,41 @@ function normalizeBook(book, index) {
             if (Array.isArray(chItem)) {
                 rawVerses = chItem;
             } else if (chItem && typeof chItem === "object") {
-                rawVerses = Array.isArray(chItem.verses) ? chItem.verses : (Array.isArray(chItem.chapters) ? chItem.chapters : []);
+                if (Array.isArray(chItem.verses)) rawVerses = chItem.verses;
+                else if (chItem.verses && typeof chItem.verses === "object") rawVerses = Object.values(chItem.verses);
+                else if (Array.isArray(chItem.chapters)) rawVerses = chItem.chapters;
+            }
+
+            chaptersObj[chNum] = rawVerses.map(extractVerseText).filter(v => v.length > 0 || rawVerses.length <= 200);
+        });
+    } else if (rawChapters && typeof rawChapters === "object") {
+        Object.entries(rawChapters).forEach(([chKey, chVal]) => {
+            const parsedNum = Number(chKey);
+            const chNum = Number.isNaN(parsedNum) ? (Object.keys(chaptersObj).length + 1) : parsedNum;
+
+            let rawVerses = [];
+            if (Array.isArray(chVal)) {
+                rawVerses = chVal;
+            } else if (chVal && typeof chVal === "object") {
+                if (Array.isArray(chVal.verses)) rawVerses = chVal.verses;
+                else if (chVal.verses && typeof chVal.verses === "object") rawVerses = Object.values(chVal.verses);
             }
 
             chaptersObj[chNum] = rawVerses.map(extractVerseText);
         });
-    } else if (rawChapters && typeof rawChapters === "object") {
-        Object.entries(rawChapters).forEach(([chKey, chVal]) => {
-            const chNum = Number(chKey);
-            const rawVerses = Array.isArray(chVal)
-                ? chVal
-                : (chVal && Array.isArray(chVal.verses) ? chVal.verses : []);
-            chaptersObj[chNum] = rawVerses.map(extractVerseText);
-        });
     }
 
+    return chaptersObj;
+}
+
+function normalizeBook(book, index) {
+    const chaptersObj = normalizeChaptersMap(book.chapters ?? book.chapter ?? book.verses);
     if (Object.keys(chaptersObj).length === 0) {
         chaptersObj[1] = [];
     }
 
-    const derivedId = String(book.id || book.abbrev || book.code || `book_${index + 1}`).toLowerCase();
-    const derivedName = book.name || book.title || book.book || `سفر ${index + 1}`;
+    const derivedId = String(book.id || book.abbrev || book.code || book.short || `book_${index + 1}`).toLowerCase();
+    const derivedName = book.name || book.title || book.book || book.arabic_name || `سفر ${index + 1}`;
     const derivedTestament = book.testament || (index < OT_BOOKS_COUNT ? "العهد القديم" : "العهد الجديد");
 
     return {
@@ -234,7 +267,9 @@ function parseBooksPayload(raw) {
     } else if (raw && typeof raw === "object") {
         if (Array.isArray(raw.books)) bookArray = raw.books;
         else if (Array.isArray(raw.data)) bookArray = raw.data;
+        else if (Array.isArray(raw.translation)) bookArray = raw.translation;
         else if (raw.books && typeof raw.books === "object") bookArray = Object.values(raw.books);
+        else if (raw.chapters) bookArray = [raw];
     }
 
     if (!bookArray.length) {
@@ -262,13 +297,18 @@ function registerTranslation(key, label, books, selectAsPrimary = true) {
         state.primaryTrans = key;
         document.getElementById("primaryTransSelect").value = key;
         state.currentBookIndex = 0;
+        state.activeVerseIndex = 0;
         state.currentChapter = getChapterList(books[0])[0] || 1;
-        populateIndex();
+        state.indexFilter = "all";
+        setIndexFilter("all");
         renderChapter();
+        if (document.getElementById("stageOverlay").classList.contains("open")) {
+            renderStageView();
+        }
     }
 }
 
-function renderChapter() {
+function getCurrentContext() {
     const pData = bibleDatabase[state.primaryTrans];
     const sData = bibleDatabase[state.secondaryTrans];
     const book = pData.books[state.currentBookIndex] || pData.books[0];
@@ -279,6 +319,18 @@ function renderChapter() {
     }
 
     const verses = book.chapters[state.currentChapter] || [];
+    if (state.activeVerseIndex >= verses.length) {
+        state.activeVerseIndex = Math.max(0, verses.length - 1);
+    }
+
+    const sBook = sData.books.find(b => b.id === book.id) || sData.books[state.currentBookIndex] || sData.books[0];
+    const sVerses = (sBook && sBook.chapters[state.currentChapter]) || [];
+
+    return { pData, sData, book, availableChapters, verses, sVerses };
+}
+
+function renderChapter() {
+    const { pData, sData, book, verses, sVerses } = getCurrentContext();
 
     document.getElementById("testamentLabel").textContent = book.testament || "العهد القديم";
     document.getElementById("bookTitle").textContent = book.name;
@@ -299,15 +351,12 @@ function renderChapter() {
             if (state.bookmarks.some(b => b.key === refKey)) span.classList.add("bookmarked");
             if (state.highlights.includes(refKey)) span.classList.add("highlighted");
 
-            span.innerHTML = `<span class="verse-num">${vNum}</span>${formatText(vText)} `;
-            span.onclick = () => openVerseAction(book.name, book.id, state.currentChapter, vNum, vText);
+            span.innerHTML = `<span class="verse-num">${vNum}</span>${escapeHtml(formatText(vText))} `;
+            span.onclick = () => openVerseAction(book.name, book.id, state.currentChapter, idx, vText);
             container.appendChild(span);
         });
     } else {
         container.className = "verses-container compare-mode";
-        const sBook = sData.books.find(b => b.id === book.id) || sData.books[state.currentBookIndex] || sData.books[0];
-        const sVerses = (sBook && sBook.chapters[state.currentChapter]) || [];
-
         verses.forEach((vText, idx) => {
             const vNum = idx + 1;
             const refKey = `${book.id}-${state.currentChapter}-${vNum}`;
@@ -318,18 +367,181 @@ function renderChapter() {
 
             row.innerHTML = `
                 <div>
-                    <span class="compare-col-title">${pData.label}</span>
-                    <span class="verse-num">${vNum}</span>${formatText(vText)}
+                    <span class="compare-col-title">${escapeHtml(pData.label)}</span>
+                    <span class="verse-num">${vNum}</span>${escapeHtml(formatText(vText))}
                 </div>
                 <div>
-                    <span class="compare-col-title">${sData.label}</span>
-                    <span class="verse-num">${vNum}</span>${formatText(sText)}
+                    <span class="compare-col-title">${escapeHtml(sData.label)}</span>
+                    <span class="verse-num">${vNum}</span>${escapeHtml(formatText(sText))}
                 </div>
             `;
-            row.onclick = () => openVerseAction(book.name, book.id, state.currentChapter, vNum, `${vText}\n\n${sText}`);
+            row.onclick = () => openVerseAction(book.name, book.id, state.currentChapter, idx, `${vText}
+
+${sText}`);
             container.appendChild(row);
         });
     }
+
+    if (document.getElementById("stageOverlay").classList.contains("open")) {
+        renderStageView();
+    }
+}
+
+/* وضع العرض الكبير للآيات والشريط السفلي */
+function openStageReader(verseIdx = null) {
+    const { verses } = getCurrentContext();
+    if (!verses.length) {
+        showToast("لا توجد آيات في هذا الإصحاح");
+        return;
+    }
+    if (typeof verseIdx === "number" && verseIdx >= 0 && verseIdx < verses.length) {
+        state.activeVerseIndex = verseIdx;
+    }
+    closeModal("verseModal");
+    document.getElementById("stageOverlay").classList.add("open");
+    renderStageView();
+}
+
+function closeStageReader() {
+    document.getElementById("stageOverlay").classList.remove("open");
+}
+
+function syncStageSelectors(book, availableChapters, verses) {
+    const chSel = document.getElementById("stageChapterSelect");
+    chSel.innerHTML = "";
+    availableChapters.forEach(ch => {
+        const opt = document.createElement("option");
+        opt.value = ch;
+        opt.textContent = `إصحاح ${ch}`;
+        if (ch === state.currentChapter) opt.selected = true;
+        chSel.appendChild(opt);
+    });
+
+    const vSel = document.getElementById("stageVerseSelect");
+    vSel.innerHTML = "";
+    verses.forEach((_, idx) => {
+        const opt = document.createElement("option");
+        opt.value = idx;
+        opt.textContent = `آية ${idx + 1}`;
+        if (idx === state.activeVerseIndex) opt.selected = true;
+        vSel.appendChild(opt);
+    });
+}
+
+function renderStageView() {
+    const { pData, sData, book, availableChapters, verses, sVerses } = getCurrentContext();
+    if (!verses.length) return;
+
+    const idx = state.activeVerseIndex;
+    const vNum = idx + 1;
+    const vText = verses[idx] || "";
+    const refKey = `${book.id}-${state.currentChapter}-${vNum}`;
+    const isBookmarked = state.bookmarks.some(b => b.key === refKey);
+
+    state.activeVerse = {
+        key: refKey,
+        ref: `${book.name} ${state.currentChapter}:${vNum}`,
+        text: vText
+    };
+
+    document.getElementById("stageTitle").textContent = `${book.name} • الإصحاح ${state.currentChapter}`;
+    document.getElementById("stageMeta").textContent = `آية ${vNum} من ${verses.length} • ${pData.label}`;
+    document.getElementById("stageVerseRef").textContent = `${book.name} ${state.currentChapter}:${vNum}`;
+    document.getElementById("stageVerseText").textContent = formatText(vText);
+
+    const compareBox = document.getElementById("stageCompareText");
+    if (state.compareMode) {
+        compareBox.style.display = "block";
+        compareBox.textContent = `${sData.label}: ${formatText(sVerses[idx] || "—")}`;
+    } else {
+        compareBox.style.display = "none";
+    }
+
+    document.getElementById("stageBookmarkBtn").classList.toggle("active", isBookmarked);
+    syncStageSelectors(book, availableChapters, verses);
+}
+
+function stepStageVerse(delta) {
+    const { verses } = getCurrentContext();
+    if (!verses.length) return;
+
+    const nextIdx = state.activeVerseIndex + delta;
+    if (nextIdx >= 0 && nextIdx < verses.length) {
+        state.activeVerseIndex = nextIdx;
+        renderStageView();
+    } else if (delta > 0) {
+        const book = getCurrentContext().book;
+        const chapters = getChapterList(book);
+        const cIdx = chapters.indexOf(state.currentChapter);
+        if (cIdx + 1 < chapters.length) {
+            state.currentChapter = chapters[cIdx + 1];
+            state.activeVerseIndex = 0;
+            renderChapter();
+        } else {
+            showToast("نهاية الإصحاحات المتاحة");
+        }
+    } else if (delta < 0) {
+        const book = getCurrentContext().book;
+        const chapters = getChapterList(book);
+        const cIdx = chapters.indexOf(state.currentChapter);
+        if (cIdx - 1 >= 0) {
+            state.currentChapter = chapters[cIdx - 1];
+            const prevVerses = book.chapters[state.currentChapter] || [];
+            state.activeVerseIndex = Math.max(0, prevVerses.length - 1);
+            renderChapter();
+        } else {
+            showToast("بداية الإصحاحات المتاحة");
+        }
+    }
+}
+
+function jumpToChapterFromStage(chValue) {
+    state.currentChapter = Number(chValue);
+    state.activeVerseIndex = 0;
+    renderChapter();
+}
+
+function jumpToVerseFromStage(vValue) {
+    state.activeVerseIndex = Number(vValue);
+    renderStageView();
+}
+
+function setStageFontSize(val) {
+    const num = Math.min(52, Math.max(20, Number(val)));
+    state.stageFontSize = num;
+    document.documentElement.style.setProperty("--stage-font-size", `${num}px`);
+    document.getElementById("stageFontSizeVal").textContent = `${num}px`;
+    document.getElementById("stageFontSlider").value = num;
+    document.getElementById("stageFontSettingVal").textContent = num;
+    document.getElementById("stageFontSettingRange").value = num;
+    savePrefs();
+}
+
+function stepStageFontSize(delta) {
+    setStageFontSize(state.stageFontSize + delta);
+}
+
+function copyStageVerse() {
+    if (!state.activeVerse) return;
+    const payload = `${formatText(state.activeVerse.text)} (${state.activeVerse.ref})`;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(payload).catch(() => {});
+    }
+    showToast("تم النسخ");
+}
+
+function toggleStageBookmark() {
+    if (!state.activeVerse) return;
+    const exists = state.bookmarks.findIndex(b => b.key === state.activeVerse.key);
+    if (exists > -1) {
+        state.bookmarks.splice(exists, 1);
+        showToast("أُزيل من المفضلة");
+    } else {
+        state.bookmarks.push(state.activeVerse);
+        showToast("أُضيف إلى المفضلة");
+    }
+    localStorage.setItem("agape_bookmarks", JSON.stringify(state.bookmarks));
+    renderChapter();
 }
 
 function toggleCompareMode() {
@@ -347,6 +559,7 @@ function changeTranslation() {
         state.currentBookIndex = 0;
     }
     state.currentChapter = getChapterList(books[state.currentBookIndex])[0] || 1;
+    state.activeVerseIndex = 0;
     populateIndex();
     renderChapter();
 }
@@ -358,6 +571,7 @@ function navigateChapter(dir) {
 
     if (idx + dir >= 0 && idx + dir < chapters.length) {
         state.currentChapter = chapters[idx + dir];
+        state.activeVerseIndex = 0;
         renderChapter();
         window.scrollTo({ top: 0, behavior: "smooth" });
     } else {
@@ -365,19 +579,44 @@ function navigateChapter(dir) {
     }
 }
 
+function setIndexFilter(filter) {
+    state.indexFilter = filter;
+    ["all", "ot", "nt"].forEach(f => {
+        const btn = document.getElementById(`filter-${f}`);
+        if (btn) btn.classList.toggle("active", f === filter);
+    });
+    populateIndex();
+}
+
 function populateIndex() {
     const books = bibleDatabase[state.primaryTrans].books;
+    const query = removeDiacritics(document.getElementById("indexBookSearch").value.trim().toLowerCase());
     const booksGrid = document.getElementById("booksGrid");
     booksGrid.innerHTML = "";
 
-    books.forEach((b, idx) => {
+    const filteredBooks = books
+        .map((book, idx) => ({ book, idx }))
+        .filter(({ book, idx }) => {
+            const isOT = book.testament ? book.testament.includes("القديم") : idx < OT_BOOKS_COUNT;
+            if (state.indexFilter === "ot" && !isOT) return false;
+            if (state.indexFilter === "nt" && isOT) return false;
+            if (query && !removeDiacritics(book.name).toLowerCase().includes(query) && !book.id.includes(query)) {
+                return false;
+            }
+            return true;
+        });
+
+    document.getElementById("booksCountLabel").textContent = filteredBooks.length;
+
+    filteredBooks.forEach(({ book, idx }) => {
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.textContent = b.name;
+        btn.textContent = book.name;
         if (idx === state.currentBookIndex) btn.classList.add("active");
         btn.onclick = () => {
             state.currentBookIndex = idx;
-            state.currentChapter = getChapterList(b)[0] || 1;
+            state.currentChapter = getChapterList(book)[0] || 1;
+            state.activeVerseIndex = 0;
             populateIndex();
             renderChapter();
         };
@@ -385,16 +624,20 @@ function populateIndex() {
     });
 
     const currentBook = books[state.currentBookIndex] || books[0];
+    const chapters = getChapterList(currentBook);
+    document.getElementById("chaptersCountLabel").textContent = chapters.length;
+
     const chaptersGrid = document.getElementById("chaptersGrid");
     chaptersGrid.innerHTML = "";
 
-    getChapterList(currentBook).forEach(ch => {
+    chapters.forEach(ch => {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.textContent = `إصحاح ${ch}`;
         if (ch === state.currentChapter) btn.classList.add("active");
         btn.onclick = () => {
             state.currentChapter = ch;
+            state.activeVerseIndex = 0;
             renderChapter();
             closeModal("indexModal");
         };
@@ -402,8 +645,10 @@ function populateIndex() {
     });
 }
 
-function openVerseAction(bookName, bookId, chapter, verseNum, text) {
+function openVerseAction(bookName, bookId, chapter, verseIdx, text) {
+    const verseNum = verseIdx + 1;
     const key = `${bookId}-${chapter}-${verseNum}`;
+    state.activeVerseIndex = verseIdx;
     state.activeVerse = {
         key,
         ref: `${bookName} ${chapter}:${verseNum}`,
@@ -468,26 +713,51 @@ function toggleHighlightActiveVerse() {
     closeModal("verseModal");
 }
 
+function highlightMatchesHtml(plainText, rawQuery) {
+    const formatted = formatText(plainText);
+    const cleanQuery = removeDiacritics(rawQuery).trim();
+    if (!cleanQuery) return escapeHtml(formatted);
+
+    const escapedQuery = cleanQuery.replace(/[.*+?^${}()|[\]\]/g, "\\$&");
+    const regex = new RegExp(`(${escapedQuery})`, "gi");
+    return escapeHtml(formatted).replace(regex, `<span class="search-match">$1</span>`);
+}
+
 function performSearch() {
-    const q = removeDiacritics(document.getElementById("searchInput").value.trim());
+    const rawQ = document.getElementById("searchInput").value.trim();
+    const q = removeDiacritics(rawQ).toLowerCase();
+    const scope = document.getElementById("searchScopeSelect").value;
     const resultsDiv = document.getElementById("searchResults");
+    const statsDiv = document.getElementById("searchStats");
     resultsDiv.innerHTML = "";
+    statsDiv.textContent = "";
+
     if (q.length < 2) return;
 
     const books = bibleDatabase[state.primaryTrans].books;
     let count = 0;
+    const maxResults = 150;
 
     books.forEach((b, bIdx) => {
+        if (count >= maxResults) return;
+        const isOT = b.testament ? b.testament.includes("القديم") : bIdx < OT_BOOKS_COUNT;
+        if (scope === "current" && bIdx !== state.currentBookIndex) return;
+        if (scope === "ot" && !isOT) return;
+        if (scope === "nt" && isOT) return;
+
         Object.entries(b.chapters).forEach(([ch, verses]) => {
+            if (count >= maxResults) return;
             verses.forEach((v, vIdx) => {
-                if (removeDiacritics(v).includes(q)) {
+                if (count >= maxResults) return;
+                if (removeDiacritics(v).toLowerCase().includes(q)) {
                     count++;
                     const item = document.createElement("div");
                     item.className = "result-item";
-                    item.innerHTML = `<strong>${b.name} ${ch}:${vIdx + 1}</strong><div style="font-family: var(--font-reading); margin-top: 4px;">${formatText(v)}</div>`;
+                    item.innerHTML = `<strong>${escapeHtml(b.name)} ${escapeHtml(ch)}:${vIdx + 1}</strong><div style="font-family: var(--font-reading); margin-top: 4px;">${highlightMatchesHtml(v, rawQ)}</div>`;
                     item.onclick = () => {
                         state.currentBookIndex = bIdx;
                         state.currentChapter = Number(ch);
+                        state.activeVerseIndex = vIdx;
                         renderChapter();
                         closeModal("searchModal");
                     };
@@ -496,6 +766,8 @@ function performSearch() {
             });
         });
     });
+
+    statsDiv.textContent = count > 0 ? `النتائج: ${count}${count >= maxResults ? "+" : ""}` : "";
 
     if (count === 0) {
         resultsDiv.innerHTML = `<div class="empty-state">لا توجد نتائج</div>`;
@@ -581,14 +853,15 @@ function renderBookmarks() {
 
         const content = document.createElement("div");
         content.className = "bookmark-content";
-        content.innerHTML = `<strong>${b.ref}</strong><div style="font-family: var(--font-reading); margin-top: 4px;">${formatText(b.text)}</div>`;
+        content.innerHTML = `<strong>${escapeHtml(b.ref)}</strong><div style="font-family: var(--font-reading); margin-top: 4px;">${escapeHtml(formatText(b.text))}</div>`;
         content.onclick = () => {
-            const [bookId, ch] = b.key.split("-");
+            const [bookId, ch, v] = b.key.split("-");
             const books = bibleDatabase[state.primaryTrans].books;
             const bIdx = books.findIndex(item => item.id === bookId);
             if (bIdx > -1) {
                 state.currentBookIndex = bIdx;
                 state.currentChapter = Number(ch);
+                state.activeVerseIndex = Math.max(0, Number(v || 1) - 1);
                 renderChapter();
             }
             closeModal("bookmarksModal");
@@ -629,6 +902,13 @@ function showToast(msg) {
 }
 
 document.addEventListener("keydown", e => {
+    const stageOpen = document.getElementById("stageOverlay").classList.contains("open");
+    if (stageOpen) {
+        if (e.key === "Escape") closeStageReader();
+        else if (e.key === "ArrowLeft") stepStageVerse(1);
+        else if (e.key === "ArrowRight") stepStageVerse(-1);
+        return;
+    }
     if (e.key === "Escape") {
         document.querySelectorAll(".modal-backdrop.open").forEach(m => m.classList.remove("open"));
     }
@@ -637,5 +917,6 @@ document.addEventListener("keydown", e => {
 setTheme(state.theme);
 setFont(state.font);
 setFontSize(state.fontSize);
+setStageFontSize(state.stageFontSize);
 setDiacritics(state.diacritics);
 renderChapter();

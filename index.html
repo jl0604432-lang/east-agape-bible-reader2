@@ -15,11 +15,12 @@
         <h1>East Agape <span>أغابي الشرق</span></h1>
     </div>
     <nav class="controls" aria-label="أدوات القارئ">
-        <button type="button" onclick="openModal('indexModal')">📖 الفهرس</button>
-        <button type="button" onclick="openModal('searchModal')">🔍 بحث</button>
-        <button type="button" onclick="openModal('bookmarksModal')">🔖 المفضلة</button>
-        <button type="button" id="compareToggleBtn" onclick="toggleCompareMode()">⚖️ مقارنة</button>
-        <button type="button" onclick="openModal('settingsModal')">⚙️ الإعدادات</button>
+        <button type="button" class="tool-btn" onclick="openModal('indexModal')">📖 الفهرس</button>
+        <button type="button" class="tool-btn" onclick="openModal('searchModal')">🔍 بحث</button>
+        <button type="button" class="tool-btn" onclick="openModal('bookmarksModal')">🔖 المفضلة</button>
+        <button type="button" class="tool-btn" id="compareToggleBtn" onclick="toggleCompareMode()">⚖️ مقارنة</button>
+        <button type="button" class="tool-btn accent-btn" onclick="openStageReader()">⛶ عرض كبير</button>
+        <button type="button" class="tool-btn" onclick="openModal('settingsModal')">⚙️ الإعدادات</button>
     </nav>
 </header>
 
@@ -44,6 +45,10 @@
                 <option value="SVD">فان دايك (SVD)</option>
             </select>
         </div>
+
+        <div class="trans-group">
+            <button type="button" class="pill-btn" onclick="openStageReader()">⛶ عرض الآيات على شاشة كبيرة</button>
+        </div>
     </section>
 
     <section class="chapter-header">
@@ -55,35 +60,96 @@
     <article id="versesContainer" class="verses-container single-mode"></article>
 
     <nav class="chapter-nav" aria-label="التنقل بين الإصحاحات">
-        <button type="button" onclick="navigateChapter(-1)">→ الإصحاح السابق</button>
-        <button type="button" onclick="navigateChapter(1)">الإصحاح التالي ←</button>
+        <button type="button" class="nav-btn" onclick="navigateChapter(-1)">→ الإصحاح السابق</button>
+        <button type="button" class="nav-btn" onclick="navigateChapter(1)">الإصحاح التالي ←</button>
     </nav>
 </main>
 
+<!-- شاشة العرض الكبيرة للآيات -->
+<div class="stage-overlay" id="stageOverlay" role="dialog" aria-modal="true" aria-labelledby="stageTitle">
+    <div class="stage-topbar">
+        <div class="stage-title-wrap">
+            <h2 id="stageTitle">سفر التكوين • الإصحاح 1</h2>
+            <span id="stageMeta" class="stage-meta">الآية 1</span>
+        </div>
+        <div class="stage-controls">
+            <div class="stage-size-control">
+                <button type="button" class="icon-btn" onclick="stepStageFontSize(-2)" aria-label="تصغير الخط">A-</button>
+                <span id="stageFontSizeVal">30px</span>
+                <button type="button" class="icon-btn" onclick="stepStageFontSize(2)" aria-label="تكبير الخط">A+</button>
+                <input type="range" id="stageFontSlider" min="20" max="52" value="30" oninput="setStageFontSize(this.value)" aria-label="حجم خط العرض الكبير">
+            </div>
+            <button type="button" class="icon-btn" onclick="toggleStageBookmark()" id="stageBookmarkBtn" aria-label="المفضلة">🔖</button>
+            <button type="button" class="icon-btn" onclick="copyStageVerse()" aria-label="نسخ">📋</button>
+            <button type="button" class="icon-btn close-stage-btn" onclick="closeStageReader()" aria-label="إغلاق العرض الكبير">✕</button>
+        </div>
+    </div>
+
+    <div class="stage-body" id="stageBody">
+        <div class="stage-card" id="stageCard">
+            <div class="stage-ref" id="stageVerseRef">سفر التكوين 1:1</div>
+            <div class="stage-text" id="stageVerseText"></div>
+            <div class="stage-compare-text" id="stageCompareText" style="display: none;"></div>
+        </div>
+    </div>
+
+    <div class="stage-bottombar" aria-label="شريط التنقل السريع">
+        <div class="stage-nav-group">
+            <button type="button" class="stage-pill-btn" onclick="navigateChapter(-1)">→ الإصحاح السابق</button>
+            <select id="stageChapterSelect" class="stage-select" onchange="jumpToChapterFromStage(this.value)" aria-label="اختيار الإصحاح"></select>
+            <button type="button" class="stage-pill-btn" onclick="navigateChapter(1)">الإصحاح التالي ←</button>
+        </div>
+
+        <div class="stage-nav-group">
+            <button type="button" class="stage-pill-btn" onclick="stepStageVerse(-1)">‹ الآية السابقة</button>
+            <select id="stageVerseSelect" class="stage-select" onchange="jumpToVerseFromStage(this.value)" aria-label="اختيار الآية"></select>
+            <button type="button" class="stage-pill-btn" onclick="stepStageVerse(1)">الآية التالية ›</button>
+        </div>
+    </div>
+</div>
+
+<!-- نافذة الفهرس -->
 <div class="modal-backdrop" id="indexModal" onclick="closeModalOnBackdrop(event, 'indexModal')">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="indexModalTitle">
         <div class="modal-header">
             <h3 id="indexModalTitle">الفهرس</h3>
             <button type="button" class="icon-btn" onclick="closeModal('indexModal')" aria-label="إغلاق">✕</button>
         </div>
-        <div class="modal-section-title">الأسفار</div>
+        <div class="index-filter-bar">
+            <button type="button" class="filter-chip active" id="filter-all" onclick="setIndexFilter('all')">الكل</button>
+            <button type="button" class="filter-chip" id="filter-ot" onclick="setIndexFilter('ot')">العهد القديم</button>
+            <button type="button" class="filter-chip" id="filter-nt" onclick="setIndexFilter('nt')">العهد الجديد</button>
+        </div>
+        <input type="search" id="indexBookSearch" class="search-input" placeholder="تصفية الأسفار..." oninput="populateIndex()">
+        <div class="modal-section-title">الأسفار (<span id="booksCountLabel">0</span>)</div>
         <div class="grid-list" id="booksGrid"></div>
-        <div class="modal-section-title" style="margin-top: 22px;">الإصحاحات</div>
+        <div class="modal-section-title" style="margin-top: 22px;">الإصحاحات (<span id="chaptersCountLabel">0</span>)</div>
         <div class="grid-list" id="chaptersGrid"></div>
     </div>
 </div>
 
+<!-- نافذة البحث -->
 <div class="modal-backdrop" id="searchModal" onclick="closeModalOnBackdrop(event, 'searchModal')">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="searchModalTitle">
         <div class="modal-header">
             <h3 id="searchModalTitle">البحث</h3>
             <button type="button" class="icon-btn" onclick="closeModal('searchModal')" aria-label="إغلاق">✕</button>
         </div>
-        <input type="search" id="searchInput" class="search-input" placeholder="بحث..." oninput="performSearch()">
+        <div class="search-toolbar">
+            <input type="search" id="searchInput" class="search-input" placeholder="ابحث عن كلمة أو عبارة..." oninput="performSearch()">
+            <select id="searchScopeSelect" class="search-scope-select" onchange="performSearch()" aria-label="نطاق البحث">
+                <option value="all">جميع الأسفار</option>
+                <option value="current">السفر الحالي فقط</option>
+                <option value="ot">العهد القديم</option>
+                <option value="nt">العهد الجديد</option>
+            </select>
+        </div>
+        <div class="search-meta" id="searchStats"></div>
         <div id="searchResults"></div>
     </div>
 </div>
 
+<!-- نافذة المفضلة -->
 <div class="modal-backdrop" id="bookmarksModal" onclick="closeModalOnBackdrop(event, 'bookmarksModal')">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="bookmarksModalTitle">
         <div class="modal-header">
@@ -94,6 +160,7 @@
     </div>
 </div>
 
+<!-- نافذة خيارات الآية -->
 <div class="modal-backdrop" id="verseModal" onclick="closeModalOnBackdrop(event, 'verseModal')">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="verseModalRef">
         <div class="modal-header">
@@ -102,6 +169,7 @@
         </div>
         <p id="verseModalText" class="verse-modal-text"></p>
         <div class="modal-actions">
+            <button type="button" onclick="openStageReader(state.activeVerseIndex)">⛶ عرض كبير</button>
             <button type="button" onclick="copyActiveVerse()">📋 نسخ</button>
             <button type="button" id="bookmarkActionBtn" onclick="toggleBookmarkActiveVerse()">🔖 مفضلة</button>
             <button type="button" id="highlightActionBtn" onclick="toggleHighlightActiveVerse()">🖍️ تمييز</button>
@@ -109,6 +177,7 @@
     </div>
 </div>
 
+<!-- نافذة الإعدادات -->
 <div class="modal-backdrop" id="settingsModal" onclick="closeModalOnBackdrop(event, 'settingsModal')">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
         <div class="modal-header">
@@ -133,6 +202,10 @@
         <div class="setting-row">
             <span>حجم الخط (<span id="fontSizeVal">23</span>px)</span>
             <input type="range" id="fontSizeRange" min="16" max="36" value="23" oninput="setFontSize(this.value)">
+        </div>
+        <div class="setting-row">
+            <span>حجم العرض الكبير (<span id="stageFontSettingVal">30</span>px)</span>
+            <input type="range" id="stageFontSettingRange" min="20" max="52" value="30" oninput="setStageFontSize(this.value)">
         </div>
         <div class="setting-row">
             <label for="diacriticsToggle">التشكيل</label>
