@@ -1,157 +1,232 @@
-
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
-
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-
-  <title>الكتاب المقدس | East Agape</title>
-
-  <link rel="manifest" href="./manifest.json">
-  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css">
-
-  <meta name="theme-color" content="#183b32">
-
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Agape Bible">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
-
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#1b4965">
+    <title>East Agape | أغابي الشرق</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
 
-<div class="reader">
-
-  <header class="top">
+<header>
     <div class="brand">
-      <div class="mark">✦</div>
-      <div>
-        <div class="brand-title">الكتاب المقدس</div>
-        <div class="brand-sub">ترجمة فاندايك · East Agape</div>
-      </div>
+        <h1>East Agape <span>أغابي الشرق</span></h1>
+    </div>
+    <nav class="controls" aria-label="أدوات القارئ">
+        <button type="button" class="tool-btn" onclick="openModal('indexModal')">📖 الفهرس</button>
+        <button type="button" class="tool-btn" onclick="openModal('searchModal')">🔍 بحث</button>
+        <button type="button" class="tool-btn" onclick="openModal('bookmarksModal')">🔖 المفضلة</button>
+        <button type="button" class="tool-btn" id="compareToggleBtn" onclick="toggleCompareMode()">⚖️ مقارنة</button>
+        <button type="button" class="tool-btn accent-btn" onclick="openStageReader()">⛶ عرض كبير</button>
+        <button type="button" class="tool-btn" onclick="openModal('settingsModal')">⚙️ الإعدادات</button>
+    </nav>
+</header>
+
+<main class="container">
+    <section class="translation-bar" aria-label="اختيار الترجمات">
+        <div class="trans-group">
+            <label for="primaryTransSelect" class="trans-label">الترجمة</label>
+            <select id="primaryTransSelect" onchange="changeTranslation()">
+                <option value="SVD">فان دايك (SVD)</option>
+                <option value="NAV">كتاب الحياة (NAV)</option>
+                <option value="GNT">الترجمة المشتركة (GNT)</option>
+                <option value="SAB">العربية المبسطة (SAB)</option>
+            </select>
+        </div>
+
+        <div class="trans-group" id="secondaryTransGroup" style="display: none;">
+            <label for="secondaryTransSelect" class="trans-label">المقارنة</label>
+            <select id="secondaryTransSelect" onchange="changeTranslation()">
+                <option value="NAV">كتاب الحياة (NAV)</option>
+                <option value="GNT">الترجمة المشتركة (GNT)</option>
+                <option value="SAB">العربية المبسطة (SAB)</option>
+                <option value="SVD">فان دايك (SVD)</option>
+            </select>
+        </div>
+
+        <div class="trans-group">
+            <button type="button" class="pill-btn" onclick="openStageReader()">⛶ عرض الآيات على شاشة كبيرة</button>
+        </div>
+    </section>
+
+    <section class="chapter-header">
+        <span class="testament-badge" id="testamentLabel">العهد القديم</span>
+        <h2 id="bookTitle">سفر التكوين</h2>
+        <p class="chapter-meta" id="chapterSubtitle">الإصحاح 1 • فان دايك (SVD)</p>
+    </section>
+
+    <article id="versesContainer" class="verses-container single-mode"></article>
+
+    <nav class="chapter-nav" aria-label="التنقل بين الإصحاحات">
+        <button type="button" class="nav-btn" onclick="navigateChapter(-1)">→ الإصحاح السابق</button>
+        <button type="button" class="nav-btn" onclick="navigateChapter(1)">الإصحاح التالي ←</button>
+    </nav>
+</main>
+
+<!-- شاشة العرض الكبيرة للآيات -->
+<div class="stage-overlay" id="stageOverlay" role="dialog" aria-modal="true" aria-labelledby="stageTitle">
+    <div class="stage-topbar">
+        <div class="stage-title-wrap">
+            <h2 id="stageTitle">سفر التكوين • الإصحاح 1</h2>
+            <span id="stageMeta" class="stage-meta">الآية 1</span>
+        </div>
+        <div class="stage-controls">
+            <div class="stage-size-control">
+                <button type="button" class="icon-btn" onclick="stepStageFontSize(-2)" aria-label="تصغير الخط">A-</button>
+                <span id="stageFontSizeVal">30px</span>
+                <button type="button" class="icon-btn" onclick="stepStageFontSize(2)" aria-label="تكبير الخط">A+</button>
+                <input type="range" id="stageFontSlider" min="20" max="52" value="30" oninput="setStageFontSize(this.value)" aria-label="حجم خط العرض الكبير">
+            </div>
+            <button type="button" class="icon-btn" onclick="toggleStageBookmark()" id="stageBookmarkBtn" aria-label="المفضلة">🔖</button>
+            <button type="button" class="icon-btn" onclick="copyStageVerse()" aria-label="نسخ">📋</button>
+            <button type="button" class="icon-btn close-stage-btn" onclick="closeStageReader()" aria-label="إغلاق العرض الكبير">✕</button>
+        </div>
     </div>
 
-    <div class="top-actions">
-      <button id="fontDown" class="icon-btn" title="تصغير الخط">−</button>
-      <button id="fontUp" class="icon-btn" title="تكبير الخط">+</button>
-      <button id="savedToggle" class="outline-btn">★ الآيات المحفوظة</button>
-      <button id="installAppBtn" class="install-btn" type="button">⬇ تثبيت التطبيق</button>
-      <button id="slidesBtn" class="slides-btn" type="button">▣ عرض الآيات</button>
-    </div>
-  </header>
-
-  <section class="intro">
-    <span class="eyebrow">كَلِمَةُ اللهِ حَيَّةٌ وَفَعَّالَةٌ</span>
-    <h1>اقرأ كلمة الله</h1>
-    <p>تصفّح الأسفار، وانتقل بين الإصحاحات، وابحث عن كلمة أو آية.</p>
-  </section>
-
-  <section class="controls">
-
-    <div class="field">
-      <label for="bookSelect">السفر</label>
-      <select id="bookSelect"></select>
+    <div class="stage-body" id="stageBody">
+        <div class="stage-card" id="stageCard">
+            <div class="stage-ref" id="stageVerseRef">سفر التكوين 1:1</div>
+            <div class="stage-text" id="stageVerseText"></div>
+            <div class="stage-compare-text" id="stageCompareText" style="display: none;"></div>
+        </div>
     </div>
 
-    <div class="field">
-      <label for="chapterSelect">الإصحاح</label>
-      <select id="chapterSelect" disabled></select>
+    <div class="stage-bottombar" aria-label="شريط التنقل السريع">
+        <div class="stage-nav-group">
+            <button type="button" class="stage-pill-btn" onclick="navigateChapter(-1)">→ الإصحاح السابق</button>
+            <select id="stageChapterSelect" class="stage-select" onchange="jumpToChapterFromStage(this.value)" aria-label="اختيار الإصحاح"></select>
+            <button type="button" class="stage-pill-btn" onclick="navigateChapter(1)">الإصحاح التالي ←</button>
+        </div>
+
+        <div class="stage-nav-group">
+            <button type="button" class="stage-pill-btn" onclick="stepStageVerse(-1)">‹ الآية السابقة</button>
+            <select id="stageVerseSelect" class="stage-select" onchange="jumpToVerseFromStage(this.value)" aria-label="اختيار الآية"></select>
+            <button type="button" class="stage-pill-btn" onclick="stepStageVerse(1)">الآية التالية ›</button>
+        </div>
     </div>
-
-    <div class="search-wrap">
-      <label for="searchInput">بحث في الكتاب المقدس</label>
-      <div class="search-line">
-        <input id="searchInput" type="search" placeholder="اكتب كلمة أو عبارة...">
-        <button id="searchBtn">بحث</button>
-      </div>
-    </div>
-
-  </section>
-
-  <div id="status" class="status" aria-live="polite">
-    جارٍ تحميل قائمة الأسفار...
-  </div>
-
-  <main id="reading" class="reading">
-    <div class="welcome">
-      <div class="welcome-cross">✝</div>
-      <h2>مرحباً بك في قارئ الكتاب المقدس</h2>
-      <p>اختر السفر والإصحاح للبدء في القراءة.</p>
-    </div>
-  </main>
-
-  <nav class="chapter-nav">
-    <button id="prevBtn" class="outline-btn" disabled>
-      الإصحاح السابق ←
-    </button>
-
-    <span id="chapterLabel">—</span>
-
-    <button id="nextBtn" class="primary-btn" disabled>
-      → الإصحاح التالي
-    </button>
-  </nav>
-
-  <footer>
-    نص فاندايك العربي · مصدر النص: eBible.org / Bible-data ·
-    <a href="https://ebible.org/bible/details.php?id=arb-vd" target="_blank" rel="noopener">
-      معلومات الترجمة
-    </a>
-  </footer>
-
 </div>
 
-<section id="versePresentation" class="verse-presentation" hidden aria-label="عرض الآيات">
-  <button id="slidesClose" class="slides-close" type="button" aria-label="إغلاق العرض">×</button>
-  <div id="slidesPicker" class="slides-picker">
-    <h2>اختيار الآيات للعرض</h2>
-    <p id="slidesPickerReference">حدد الآيات التي تريد عرضها، أو اختر الكل.</p>
-    <div class="slides-picker-actions">
-      <button id="slidesSelectAll" type="button">اختيار الكل</button>
-      <button id="slidesClearAll" type="button">إلغاء الاختيار</button>
+<!-- نافذة الفهرس -->
+<div class="modal-backdrop" id="indexModal" onclick="closeModalOnBackdrop(event, 'indexModal')">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="indexModalTitle">
+        <div class="modal-header">
+            <h3 id="indexModalTitle">الفهرس</h3>
+            <button type="button" class="icon-btn" onclick="closeModal('indexModal')" aria-label="إغلاق">✕</button>
+        </div>
+        <div class="index-filter-bar">
+            <button type="button" class="filter-chip active" id="filter-all" onclick="setIndexFilter('all')">الكل</button>
+            <button type="button" class="filter-chip" id="filter-ot" onclick="setIndexFilter('ot')">العهد القديم</button>
+            <button type="button" class="filter-chip" id="filter-nt" onclick="setIndexFilter('nt')">العهد الجديد</button>
+        </div>
+        <input type="search" id="indexBookSearch" class="search-input" placeholder="تصفية الأسفار..." oninput="populateIndex()">
+        <div class="modal-section-title">الأسفار (<span id="booksCountLabel">0</span>)</div>
+        <div class="grid-list" id="booksGrid"></div>
+        <div class="modal-section-title" style="margin-top: 22px;">الإصحاحات (<span id="chaptersCountLabel">0</span>)</div>
+        <div class="grid-list" id="chaptersGrid"></div>
     </div>
-    <div id="slidesVerseList" class="slides-verse-list"></div>
-    <button id="slidesStart" class="slides-start" type="button">ابدأ العرض</button>
-  </div>
-  <div id="slidesStage" class="slides-stage" hidden>
-    <div class="slides-content">
-      <div id="slideReference" class="slide-reference"></div>
-      <div id="slideVerse" class="slide-verse" aria-live="polite"></div>
-      <div id="slideCounter" class="slide-counter"></div>
-    </div>
-    <div class="slides-controls">
-      <button id="slidePrev" type="button">السابق</button>
-      <button id="slideNext" type="button">التالي</button>
-    </div>
-    <div class="slides-hint">استخدم ← و→ أو مفتاح المسافة للتنقل · Esc للخروج</div>
-  </div>
-</section>
-
-<div id="installDialog" class="install-dialog" hidden>
-  <section class="install-card" role="dialog" aria-modal="true" aria-labelledby="installDialogTitle">
-    <button id="closeInstallDialog" class="install-close" type="button" aria-label="إغلاق">×</button>
-    <div class="install-symbol">✦</div>
-    <h2 id="installDialogTitle">تثبيت East Agape</h2>
-    <p id="installInstructions">يمكنك إضافة التطبيق إلى الشاشة الرئيسية من قائمة المتصفح.</p>
-  </section>
 </div>
+
+<!-- نافذة البحث -->
+<div class="modal-backdrop" id="searchModal" onclick="closeModalOnBackdrop(event, 'searchModal')">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="searchModalTitle">
+        <div class="modal-header">
+            <h3 id="searchModalTitle">البحث</h3>
+            <button type="button" class="icon-btn" onclick="closeModal('searchModal')" aria-label="إغلاق">✕</button>
+        </div>
+        <div class="search-toolbar">
+            <input type="search" id="searchInput" class="search-input" placeholder="ابحث عن كلمة أو عبارة..." oninput="performSearch()">
+            <select id="searchScopeSelect" class="search-scope-select" onchange="performSearch()" aria-label="نطاق البحث">
+                <option value="all">جميع الأسفار</option>
+                <option value="current">السفر الحالي فقط</option>
+                <option value="ot">العهد القديم</option>
+                <option value="nt">العهد الجديد</option>
+            </select>
+        </div>
+        <div class="search-meta" id="searchStats"></div>
+        <div id="searchResults"></div>
+    </div>
+</div>
+
+<!-- نافذة المفضلة -->
+<div class="modal-backdrop" id="bookmarksModal" onclick="closeModalOnBackdrop(event, 'bookmarksModal')">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="bookmarksModalTitle">
+        <div class="modal-header">
+            <h3 id="bookmarksModalTitle">المفضلة</h3>
+            <button type="button" class="icon-btn" onclick="closeModal('bookmarksModal')" aria-label="إغلاق">✕</button>
+        </div>
+        <div id="bookmarksList"></div>
+    </div>
+</div>
+
+<!-- نافذة خيارات الآية -->
+<div class="modal-backdrop" id="verseModal" onclick="closeModalOnBackdrop(event, 'verseModal')">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="verseModalRef">
+        <div class="modal-header">
+            <h3 id="verseModalRef">التكوين 1: 1</h3>
+            <button type="button" class="icon-btn" onclick="closeModal('verseModal')" aria-label="إغلاق">✕</button>
+        </div>
+        <p id="verseModalText" class="verse-modal-text"></p>
+        <div class="modal-actions">
+            <button type="button" onclick="openStageReader(state.activeVerseIndex)">⛶ عرض كبير</button>
+            <button type="button" onclick="copyActiveVerse()">📋 نسخ</button>
+            <button type="button" id="bookmarkActionBtn" onclick="toggleBookmarkActiveVerse()">🔖 مفضلة</button>
+            <button type="button" id="highlightActionBtn" onclick="toggleHighlightActiveVerse()">🖍️ تمييز</button>
+        </div>
+    </div>
+</div>
+
+<!-- نافذة الإعدادات -->
+<div class="modal-backdrop" id="settingsModal" onclick="closeModalOnBackdrop(event, 'settingsModal')">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+        <div class="modal-header">
+            <h3 id="settingsModalTitle">الإعدادات</h3>
+            <button type="button" class="icon-btn" onclick="closeModal('settingsModal')" aria-label="إغلاق">✕</button>
+        </div>
+        <div class="setting-row">
+            <span>المظهر</span>
+            <div class="btn-group">
+                <button type="button" id="theme-light" onclick="setTheme('light')">نهاري</button>
+                <button type="button" id="theme-sepia" onclick="setTheme('sepia')">سيبيا</button>
+                <button type="button" id="theme-dark" onclick="setTheme('dark')">ليلي</button>
+            </div>
+        </div>
+        <div class="setting-row">
+            <span>الخط</span>
+            <div class="btn-group">
+                <button type="button" id="font-serif" onclick="setFont('serif')">نسخ</button>
+                <button type="button" id="font-sans-serif" onclick="setFont('sans-serif')">حديث</button>
+            </div>
+        </div>
+        <div class="setting-row">
+            <span>حجم الخط (<span id="fontSizeVal">23</span>px)</span>
+            <input type="range" id="fontSizeRange" min="16" max="36" value="23" oninput="setFontSize(this.value)">
+        </div>
+        <div class="setting-row">
+            <span>حجم العرض الكبير (<span id="stageFontSettingVal">30</span>px)</span>
+            <input type="range" id="stageFontSettingRange" min="20" max="52" value="30" oninput="setStageFontSize(this.value)">
+        </div>
+        <div class="setting-row">
+            <label for="diacriticsToggle">التشكيل</label>
+            <input type="checkbox" id="diacriticsToggle" checked onchange="setDiacritics(this.checked)">
+        </div>
+        <div class="setting-row setting-row-block">
+            <label for="jsonFileInput">استيراد JSON</label>
+            <input type="file" id="jsonFileInput" accept=".json,application/json" onchange="handleFileUpload(event)">
+        </div>
+    </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script src="app.js"></script>
-<script src="pwa-install.js"></script>
-<script src="presentation.js"></script>
-
 <script>
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./service-worker.js")
-      .catch(error => console.error("Offline registration failed:", error));
-  });
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
 }
 </script>
-
 </body>
 </html>
