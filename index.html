@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#1e4d6b">
+    <title>East Agape | أغابي الشرق</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+    <div class="brand">
+        <h1>East Agape <span>أغابي الشرق</span></h1>
+    </div>
+    <nav class="controls" aria-label="أدوات القارئ">
+        <button type="button" onclick="openModal('indexModal')">📖 الفهرس</button>
+        <button type="button" onclick="openModal('searchModal')">🔍 بحث</button>
+        <button type="button" onclick="openModal('bookmarksModal')">🔖 المفضلة</button>
+        <button type="button" id="compareToggleBtn" onclick="toggleCompareMode()">⚖️ مقارنة</button>
+        <button type="button" onclick="openModal('settingsModal')">⚙️ الإعدادات</button>
+    </nav>
+</header>
+
+<main class="container">
+    <section class="translation-bar" aria-label="اختيار الترجمات">
+        <div class="trans-group">
+            <label for="primaryTransSelect" class="trans-label">الترجمة</label>
+            <select id="primaryTransSelect" onchange="changeTranslation()">
+                <option value="SVD">فان دايك (SVD)</option>
+                <option value="NAV">كتاب الحياة (NAV)</option>
+                <option value="GNT">الترجمة المشتركة (GNT)</option>
+                <option value="SAB">العربية المبسطة (SAB)</option>
+            </select>
+        </div>
+
+        <div class="trans-group" id="secondaryTransGroup" style="display: none;">
+            <label for="secondaryTransSelect" class="trans-label">المقارنة</label>
+            <select id="secondaryTransSelect" onchange="changeTranslation()">
+                <option value="NAV">كتاب الحياة (NAV)</option>
+                <option value="GNT">الترجمة المشتركة (GNT)</option>
+                <option value="SAB">العربية المبسطة (SAB)</option>
+                <option value="SVD">فان دايك (SVD)</option>
+            </select>
+        </div>
+    </section>
+
+    <section class="chapter-header">
+        <span class="testament-badge" id="testamentLabel">العهد القديم</span>
+        <h2 id="bookTitle">سفر التكوين</h2>
+        <p class="chapter-meta" id="chapterSubtitle">الإصحاح 1 • فان دايك (SVD)</p>
+    </section>
+
+    <article id="versesContainer" class="verses-container single-mode"></article>
+
+    <nav class="chapter-nav" aria-label="التنقل بين الإصحاحات">
+        <button type="button" onclick="navigateChapter(-1)">→ الإصحاح السابق</button>
+        <button type="button" onclick="navigateChapter(1)">الإصحاح التالي ←</button>
+    </nav>
+</main>
+
+<div class="modal-backdrop" id="indexModal" onclick="closeModalOnBackdrop(event, 'indexModal')">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="indexModalTitle">
+        <div class="modal-header">
+            <h3 id="indexModalTitle">الفهرس</h3>
+            <button type="button" class="icon-btn" onclick="closeModal('indexModal')" aria-label="إغلاق">✕</button>
+        </div>
+        <div class="modal-section-title">الأسفار</div>
+        <div class="grid-list" id="booksGrid"></div>
+        <div class="modal-section-title" style="margin-top: 22px;">الإصحاحات</div>
+        <div class="grid-list" id="chaptersGrid"></div>
+    </div>
+</div>
+
+<div class="modal-backdrop" id="searchModal" onclick="closeModalOnBackdrop(event, 'searchModal')">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="searchModalTitle">
+        <div class="modal-header">
+            <h3 id="searchModalTitle">البحث</h3>
+            <button type="button" class="icon-btn" onclick="closeModal('searchModal')" aria-label="إغلاق">✕</button>
+        </div>
+        <input type="search" id="searchInput" class="search-input" placeholder="بحث..." oninput="performSearch()">
+        <div id="searchResults"></div>
+    </div>
+</div>
+
+<div class="modal-backdrop" id="bookmarksModal" onclick="closeModalOnBackdrop(event, 'bookmarksModal')">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="bookmarksModalTitle">
+        <div class="modal-header">
+            <h3 id="bookmarksModalTitle">المفضلة</h3>
+            <button type="button" class="icon-btn" onclick="closeModal('bookmarksModal')" aria-label="إغلاق">✕</button>
+        </div>
+        <div id="bookmarksList"></div>
+    </div>
+</div>
+
+<div class="modal-backdrop" id="verseModal" onclick="closeModalOnBackdrop(event, 'verseModal')">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="verseModalRef">
+        <div class="modal-header">
+            <h3 id="verseModalRef">التكوين 1: 1</h3>
+            <button type="button" class="icon-btn" onclick="closeModal('verseModal')" aria-label="إغلاق">✕</button>
+        </div>
+        <p id="verseModalText" class="verse-modal-text"></p>
+        <div class="modal-actions">
+            <button type="button" onclick="copyActiveVerse()">📋 نسخ</button>
+            <button type="button" id="bookmarkActionBtn" onclick="toggleBookmarkActiveVerse()">🔖 مفضلة</button>
+            <button type="button" id="highlightActionBtn" onclick="toggleHighlightActiveVerse()">🖍️ تمييز</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-backdrop" id="settingsModal" onclick="closeModalOnBackdrop(event, 'settingsModal')">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+        <div class="modal-header">
+            <h3 id="settingsModalTitle">الإعدادات</h3>
+            <button type="button" class="icon-btn" onclick="closeModal('settingsModal')" aria-label="إغلاق">✕</button>
+        </div>
+        <div class="setting-row">
+            <span>المظهر</span>
+            <div class="btn-group">
+                <button type="button" id="theme-light" onclick="setTheme('light')">نهاري</button>
+                <button type="button" id="theme-sepia" onclick="setTheme('sepia')">سيبيا</button>
+                <button type="button" id="theme-dark" onclick="setTheme('dark')">ليلي</button>
+            </div>
+        </div>
+        <div class="setting-row">
+            <span>الخط</span>
+            <div class="btn-group">
+                <button type="button" id="font-serif" onclick="setFont('serif')">نسخ</button>
+                <button type="button" id="font-sans-serif" onclick="setFont('sans-serif')">حديث</button>
+            </div>
+        </div>
+        <div class="setting-row">
+            <span>حجم الخط (<span id="fontSizeVal">23</span>px)</span>
+            <input type="range" id="fontSizeRange" min="16" max="36" value="23" oninput="setFontSize(this.value)">
+        </div>
+        <div class="setting-row">
+            <label for="diacriticsToggle">التشكيل</label>
+            <input type="checkbox" id="diacriticsToggle" checked onchange="setDiacritics(this.checked)">
+        </div>
+        <div class="setting-row setting-row-block">
+            <label for="jsonFileInput">استيراد JSON</label>
+            <input type="file" id="jsonFileInput" accept=".json" onchange="handleFileUpload(event)">
+        </div>
+    </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="app.js"></script>
+<script>
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+}
+</script>
+</body>
+</html>
