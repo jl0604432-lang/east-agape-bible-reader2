@@ -1,4 +1,4 @@
-const CACHE_NAME = 'east-agape-pwa-v2';
+const CACHE_NAME = 'east-agape-pwa-v3';
 const ASSETS_TO_CACHE = [
     './',
     './index.html',
@@ -6,7 +6,8 @@ const ASSETS_TO_CACHE = [
     './app.js',
     './manifest.json',
     './icon.svg',
-    './data/sample.json'
+    './data/sample.json',
+    './README.md'
 ];
 
 self.addEventListener('install', (event) => {

@@ -1,3 +1,5 @@
+const OT_BOOKS_COUNT = 39;
+
 const bibleDatabase = {
     SVD: {
         label: "فان دايك (SVD)",
@@ -160,15 +162,110 @@ function savePrefs() {
 }
 
 function removeDiacritics(text) {
-    return text.replace(/[\u064B-\u065F\u0670]/g, "");
+    return String(text || "").replace(/[\u064B-\u065F\u0670]/g, "");
 }
 
 function formatText(text) {
-    return state.diacritics ? text : removeDiacritics(text);
+    return state.diacritics ? String(text || "") : removeDiacritics(text);
 }
 
 function getChapterList(book) {
-    return Object.keys(book.chapters).map(Number).sort((a, b) => a - b);
+    if (!book || !book.chapters) return [1];
+    return Object.keys(book.chapters).map(Number).filter(n => !Number.isNaN(n)).sort((a, b) => a - b);
+}
+
+function extractVerseText(verseItem) {
+    if (typeof verseItem === "string") return verseItem;
+    if (verseItem && typeof verseItem === "object") {
+        return verseItem.text ?? verseItem.verse_text ?? verseItem.content ?? "";
+    }
+    return "";
+}
+
+function normalizeBook(book, index) {
+    const chaptersObj = {};
+    const rawChapters = book.chapters;
+
+    if (Array.isArray(rawChapters)) {
+        rawChapters.forEach((chItem, cIdx) => {
+            const chNum = (chItem && typeof chItem === "object" && !Array.isArray(chItem) && chItem.chapter)
+                ? Number(chItem.chapter)
+                : (cIdx + 1);
+
+            let rawVerses = [];
+            if (Array.isArray(chItem)) {
+                rawVerses = chItem;
+            } else if (chItem && typeof chItem === "object") {
+                rawVerses = Array.isArray(chItem.verses) ? chItem.verses : (Array.isArray(chItem.chapters) ? chItem.chapters : []);
+            }
+
+            chaptersObj[chNum] = rawVerses.map(extractVerseText);
+        });
+    } else if (rawChapters && typeof rawChapters === "object") {
+        Object.entries(rawChapters).forEach(([chKey, chVal]) => {
+            const chNum = Number(chKey);
+            const rawVerses = Array.isArray(chVal)
+                ? chVal
+                : (chVal && Array.isArray(chVal.verses) ? chVal.verses : []);
+            chaptersObj[chNum] = rawVerses.map(extractVerseText);
+        });
+    }
+
+    if (Object.keys(chaptersObj).length === 0) {
+        chaptersObj[1] = [];
+    }
+
+    const derivedId = String(book.id || book.abbrev || book.code || `book_${index + 1}`).toLowerCase();
+    const derivedName = book.name || book.title || book.book || `سفر ${index + 1}`;
+    const derivedTestament = book.testament || (index < OT_BOOKS_COUNT ? "العهد القديم" : "العهد الجديد");
+
+    return {
+        id: derivedId,
+        name: derivedName,
+        testament: derivedTestament,
+        chapters: chaptersObj
+    };
+}
+
+function parseBooksPayload(raw) {
+    let bookArray = [];
+    if (Array.isArray(raw)) {
+        bookArray = raw;
+    } else if (raw && typeof raw === "object") {
+        if (Array.isArray(raw.books)) bookArray = raw.books;
+        else if (Array.isArray(raw.data)) bookArray = raw.data;
+        else if (raw.books && typeof raw.books === "object") bookArray = Object.values(raw.books);
+    }
+
+    if (!bookArray.length) {
+        throw new Error("Unsupported JSON format");
+    }
+
+    return bookArray.map((b, idx) => normalizeBook(b, idx));
+}
+
+function registerTranslation(key, label, books, selectAsPrimary = true) {
+    bibleDatabase[key] = { label, books };
+
+    ["primaryTransSelect", "secondaryTransSelect"].forEach(id => {
+        const sel = document.getElementById(id);
+        let opt = sel.querySelector(`option[value="${key}"]`);
+        if (!opt) {
+            opt = document.createElement("option");
+            opt.value = key;
+            sel.appendChild(opt);
+        }
+        opt.textContent = label;
+    });
+
+    if (selectAsPrimary) {
+        state.primaryTrans = key;
+        document.getElementById("primaryTransSelect").value = key;
+        state.currentBookIndex = 0;
+        state.currentChapter = getChapterList(books[0])[0] || 1;
+        populateIndex();
+        renderChapter();
+    }
 }
 
 function renderChapter() {
@@ -183,7 +280,7 @@ function renderChapter() {
 
     const verses = book.chapters[state.currentChapter] || [];
 
-    document.getElementById("testamentLabel").textContent = book.testament || "الكتاب المقدس";
+    document.getElementById("testamentLabel").textContent = book.testament || "العهد القديم";
     document.getElementById("bookTitle").textContent = book.name;
     document.getElementById("chapterSubtitle").textContent =
         `الإصحاح ${state.currentChapter} • ${pData.label}` +
@@ -249,6 +346,8 @@ function changeTranslation() {
     if (state.currentBookIndex >= books.length) {
         state.currentBookIndex = 0;
     }
+    state.currentChapter = getChapterList(books[state.currentBookIndex])[0] || 1;
+    populateIndex();
     renderChapter();
 }
 
@@ -410,44 +509,13 @@ function handleFileUpload(event) {
     reader.onload = function(e) {
         try {
             const raw = JSON.parse(e.target.result);
-            if (!Array.isArray(raw) || raw.length === 0) {
-                throw new Error("Invalid structure");
-            }
-
-            const formattedBooks = raw.map((b, i) => {
-                const chaptersObj = {};
-                const chList = Array.isArray(b.chapters) ? b.chapters : [];
-                chList.forEach((chArr, cIdx) => {
-                    chaptersObj[cIdx + 1] = Array.isArray(chArr) ? chArr : [];
-                });
-                return {
-                    id: b.abbrev || `book_${i}`,
-                    name: b.name || `سفر ${i + 1}`,
-                    testament: b.testament || (i < 39 ? "العهد القديم" : "العهد الجديد"),
-                    chapters: chaptersObj
-                };
-            });
-
+            const formattedBooks = parseBooksPayload(raw);
             const customKey = "CUSTOM_" + Date.now();
-            const label = file.name.replace(/\.json$/i, "");
-            bibleDatabase[customKey] = {
-                label,
-                books: formattedBooks
-            };
+            const label = (raw && !Array.isArray(raw) && (raw.title || raw.name))
+                ? String(raw.title || raw.name)
+                : file.name.replace(/\.json$/i, "");
 
-            ["primaryTransSelect", "secondaryTransSelect"].forEach(id => {
-                const sel = document.getElementById(id);
-                const opt = document.createElement("option");
-                opt.value = customKey;
-                opt.textContent = label;
-                sel.appendChild(opt);
-            });
-
-            document.getElementById("primaryTransSelect").value = customKey;
-            state.primaryTrans = customKey;
-            state.currentBookIndex = 0;
-            state.currentChapter = 1;
-            renderChapter();
+            registerTranslation(customKey, label, formattedBooks, true);
             closeModal("settingsModal");
             showToast("تم التحميل");
         } catch (err) {
@@ -456,7 +524,7 @@ function handleFileUpload(event) {
             event.target.value = "";
         }
     };
-    reader.readAsText(file);
+    reader.readAsText(file, "utf-8");
 }
 
 function setTheme(theme) {
